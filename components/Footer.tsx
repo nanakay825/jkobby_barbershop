@@ -7,7 +7,7 @@ export default function Footer() {
         <p className="text-zinc-400 text-sm">
           &copy; <Year /> {site.name}. All rights reserved.
         </p>
-        <div className="mt-4 flex justify-center gap-6 text-sm text-zinc-500">
+        <div className="mt-4 flex flex-col sm:flex-row justify-center items-center gap-3 sm:gap-6 text-sm text-zinc-500">
           <a
             href={site.socials.tiktok}
             target="_blank"
