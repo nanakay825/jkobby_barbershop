@@ -13,12 +13,13 @@ export async function POST(req: NextRequest) {
     if (!signature) {
       return NextResponse.json({ error: "Missing signature" }, { status: 400 });
     }
-    const expected =
-      "sha256=" +
-      crypto.createHmac("sha256", secret).update(rawBody).digest("hex");
+    const expected = crypto
+        .createHmac("sha256", secret)
+        .update(rawBody)
+        .digest("hex");
 
     if (signature !== expected) {
-      return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
+    return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
     }
   }
 
