@@ -1,9 +1,8 @@
 // components/BookingClient.tsx
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Cal, { getCalApi } from "@calcom/embed-react";
-import { useEffect } from "react";
 import { bookingEvents } from "@/content/booking";
 import { site } from "@/content/site";
 
@@ -12,6 +11,23 @@ type BookingResult = {
   startTime?: string;
   attendee?: { name?: string; email?: string };
 };
+
+// Format ISO date into readable Ghana time (Africa/Accra)
+function formatDate(iso?: string) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return iso; // fallback if invalid
+  return d.toLocaleString("en-GB", {
+    timeZone: "Africa/Accra",
+    weekday: "short",
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  });
+}
 
 export default function BookingClient() {
   const [selectedEvent, setSelectedEvent] = useState(bookingEvents[0]);
@@ -40,7 +56,9 @@ export default function BookingClient() {
     const lines = [
       "Hello JKOBBY BARBERSHOP, I just booked an appointment:",
       `Service: ${bookingResult?.title || selectedEvent.label}`,
-      bookingResult?.startTime ? `Time: ${bookingResult.startTime}` : "",
+      bookingResult?.startTime
+        ? `Time: ${formatDate(bookingResult.startTime)}`
+        : "",
       bookingResult?.attendee?.name ? `Name: ${bookingResult.attendee.name}` : "",
       "",
       "Please confirm my booking. Thank you!",
@@ -58,7 +76,8 @@ export default function BookingClient() {
           Book Your <span className="text-amber-500">Chair</span>
         </h1>
         <p className="text-zinc-400 max-w-xl mx-auto">
-          Pick a service and choose an available time. Payment is <strong className="text-white">cash at the shop</strong> — no deposit needed.
+          Pick a service and choose an available time. Payment is{" "}
+          <strong className="text-white">cash at the shop</strong> — no deposit needed.
         </p>
       </div>
 
