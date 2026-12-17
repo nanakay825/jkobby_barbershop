@@ -46,7 +46,7 @@ export default function Hero() {
           </Link>
 
           <a
-            href={tel:${site.phoneLink}}
+            href={`tel:${site.phoneLink}`}
             className="border border-zinc-700 text-white px-8 py-4 rounded-full font-bold text-lg hover:bg-zinc-900 transition"
           >
             Call Us
