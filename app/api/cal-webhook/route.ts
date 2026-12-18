@@ -92,6 +92,7 @@ export async function POST(req: NextRequest) {
 
   const p = body.payload || {};
   const uid = p.uid || "";
+  const rescheduleUid = p.rescheduleUid || p.rescheduleUidOld || "";
   const trigger = body.triggerEvent;
 
   // ── BOOKING CANCELLED ──  handles cancellations from cal.com webhook
@@ -115,6 +116,14 @@ export async function POST(req: NextRequest) {
   if (trigger === "BOOKING_RESCHEDULED") {
     if (!uid) return NextResponse.json({ ok: true, skipped: true });
     try {
+      // If Cal.com gave us the old UID, mark the old row as RESCHEDULED
+      if (rescheduleUid && rescheduleUid !== uid) {
+        const oldRow = await findRowByUid(rescheduleUid);
+        if (oldRow !== -1) {
+          await updateCells(oldRow, [["RESCHEDULED"]], `Sheet1!H${oldRow}`);
+        }
+      }
+
       const row = await findRowByUid(uid);
       if (row === -1) {
         // If rescheduled UID not found, treat it as a new booking row
@@ -158,6 +167,18 @@ export async function POST(req: NextRequest) {
   // Only handle booking created
   if (trigger !== "BOOKING_CREATED") {
     return NextResponse.json({ ok: true, skipped: true });
+  }
+
+  // A reschedule can also arrive as BOOKING_CREATED with rescheduleUid set
+  if (rescheduleUid && rescheduleUid !== uid) {
+    try {
+      const oldRow = await findRowByUid(rescheduleUid);
+      if (oldRow !== -1) {
+        await updateCells(oldRow, [["RESCHEDULED"]], `Sheet1!H${oldRow}`);
+      }
+    } catch (err) {
+      console.error("Failed marking old reschedule row:", err);
+    }
   }
 
   const attendee = p.attendees?.[0] || {};
