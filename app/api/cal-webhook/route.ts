@@ -116,7 +116,7 @@ export async function POST(req: NextRequest) {
   if (trigger === "BOOKING_RESCHEDULED") {
     if (!uid) return NextResponse.json({ ok: true, skipped: true });
     try {
-      // If Cal.com gave us the old UID, mark the old row as RESCHEDULED
+      // Mark the OLD row as RESCHEDULED if Cal.com gave us the old UID
       if (rescheduleUid && rescheduleUid !== uid) {
         const oldRow = await findRowByUid(rescheduleUid);
         if (oldRow !== -1) {
@@ -126,7 +126,7 @@ export async function POST(req: NextRequest) {
 
       const row = await findRowByUid(uid);
       if (row === -1) {
-        // If rescheduled UID not found, treat it as a new booking row
+        // If rescheduled UID not found, treat it as a new booking row (ACCEPTED)
         const attendee = p.attendees?.[0] || {};
         const responses = p.responses || {};
         // Extract phone from responses if present
@@ -144,19 +144,20 @@ export async function POST(req: NextRequest) {
           p.title || p.eventTitle || "",        // Service
           formatDate(p.startTime || ""),        // Start Time (readable local time)
           formatDate(p.endTime || ""),          // End Time (readable local time)
-          "RESCHEDULED",                        // Status
+          "ACCEPTED",                           // Status (new active booking)
           uid,                                  // Booking UID
         ];
         await appendBookingRow(newRow);
         return NextResponse.json({ ok: true, appended: true });
       }
 
+      // Same UID reused → update the time in-place and mark ACCEPTED
       await updateCells(
         row,
-        [[formatDate(p.startTime || ""), formatDate(p.endTime || ""), "RESCHEDULED"]],
+        [[formatDate(p.startTime || ""), formatDate(p.endTime || ""), "ACCEPTED"]],
         `Sheet1!F${row}:H${row}`
       );
-      return NextResponse.json({ ok: true, updated: "RESCHEDULED" });
+      return NextResponse.json({ ok: true, updated: "ACCEPTED" });
     } catch (err: any) {
       console.error("Reschedule update error:", err);
       return NextResponse.json({ error: err.message }, { status: 500 });
