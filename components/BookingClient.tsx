@@ -9,6 +9,7 @@ import { site } from "@/content/site";
 type BookingResult = {
   title?: string;
   startTime?: string;
+  notes?: string;
   attendee?: { name?: string; email?: string };
 };
 
@@ -41,9 +42,20 @@ export default function BookingClient() {
         action: "bookingSuccessfulV2",
         callback: (e: any) => {
           const detail = e?.detail?.data ?? e?.detail ?? {};
+          const responses = detail?.responses || {};
+
+          // Extract "Additional notes" or "What is this meeting about" from Cal responses
+          const notes =
+            responses.notes?.value ||
+            responses.additionalNotes?.value ||
+            responses.whatIsThisMeetingAbout?.value ||
+            responses["what-is-this-meeting-about"]?.value ||
+            "";
+
           setBookingResult({
             title: detail?.title || selectedEvent.label,
             startTime: detail?.startTime || "",
+            notes: typeof notes === "string" ? notes : "",
             attendee: detail?.attendees?.[0] || detail?.attendee || {},
           });
         },
@@ -60,6 +72,7 @@ export default function BookingClient() {
         ? `Time: ${formatDate(bookingResult.startTime)}`
         : "",
       bookingResult?.attendee?.name ? `Name: ${bookingResult.attendee.name}` : "",
+      bookingResult?.notes ? `Note: ${bookingResult.notes}` : "",
       "",
       "Please confirm my booking. Thank you!",
     ].filter(Boolean);
